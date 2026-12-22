@@ -1,0 +1,72 @@
+# Builds vote.civictechdc.org from https://github.com/mikewolfd/eavs_clc and publishes it to GitHub Pages.
+# Runs every day, so the site picks up new data, new code, and rules that take effect that day.
+name: Publish the site
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://vote.civictechdc.org
+  SOURCE_REPO: mikewolfd/eavs_clc
+
+jobs:
+  # This job runs code from another repository, so it can read but not publish.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install dependencies
+        run: |
+          bun install --frozen-lockfile
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.63.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE_PATH=$RUNNER_TEMP/browser/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+
+      - name: Build the site
+        run: SOURCE_COMMIT=$(git rev-parse HEAD) npm run build:static
+
+      - name: Test the built site
+        run: |
+          npm run test:static
+          npm run serve:static &
+          npm run test:smoke:static
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
