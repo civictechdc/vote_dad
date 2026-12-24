@@ -1,4 +1,4 @@
-# Builds vote.civictechdc.org from https://github.com/mikewolfd/eavs_clc and publishes it to GitHub Pages.
+# Builds vote.civictechdc.org from https://github.com/civictechdc/dad_data and publishes it to GitHub Pages.
 # Runs every day, so the site picks up new data, new code, and rules that take effect that day.
 name: Publish the site
 
@@ -18,13 +18,16 @@ concurrency:
 
 env:
   SITE_URL: https://vote.civictechdc.org
-  SOURCE_REPO: mikewolfd/eavs_clc
+  SOURCE_REPO: civictechdc/dad_data
 
 jobs:
   # This job runs code from another repository, so it can read but not publish.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,7 +58,7 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/site
+          path: site/dist/site
 
   deploy:
     needs: build
