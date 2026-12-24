@@ -3,7 +3,7 @@
 Publishes <https://vote.civictechdc.org>, a site about how U.S. elections are run.
 
 This repository holds no site code. The code and the data pipeline are in
-[mikewolfd/eavs_clc](https://github.com/mikewolfd/eavs_clc).
+[dad_data](https://github.com/civictechdc/dad_data), and the site is in its `site/` folder.
 
 [`publish.yml`](.github/workflows/publish.yml) runs once a day. It takes the newest data release and
 site code, builds every page as a plain file, checks the result in a browser, and publishes it to
